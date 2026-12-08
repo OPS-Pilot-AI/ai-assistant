@@ -1,36 +1,30 @@
 package com.ai.assistant.controller;
 
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.ollama.OllamaChatModel;
+import com.ai.assistant.dto.response.ApiResponse;
+import com.ai.assistant.dto.response.InvestigationResponse;
+import com.ai.assistant.service.investigation.InvestigationOrchestrator;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
-@CrossOrigin("*")
+@RequestMapping("/api/v1/investigations")
 public class AiAssistantController {
-	
-	private ChatClient chatClient;
-	
-	public AiAssistantController(OllamaChatModel chatModel) {
-		this.chatClient = ChatClient.create(chatModel);
-	}
+    private final InvestigationOrchestrator orchestrator;
 
-	@GetMapping("/{message}")
-	public ResponseEntity<String> getAnswer(@PathVariable String message) {
-		ChatResponse response = chatClient.prompt(message)
-									.call()
-									.chatResponse();
-		System.out.println("Model: " + response.getMetadata().getModel());
-		String res = response.getResult().getOutput().getText();
-		return ResponseEntity.ok(res);
-	}
-	
-	
+    public AiAssistantController(InvestigationOrchestrator orchestrator) { this.orchestrator = orchestrator; }
 
+    @GetMapping("/{ticketId}")
+    public ApiResponse<InvestigationResponse> get(@PathVariable UUID ticketId) {
+        return ApiResponse.ok("Investigation retrieved", orchestrator.getByTicket(ticketId));
+    }
+
+    @PostMapping("/{ticketId}/analyze")
+    public ResponseEntity<ApiResponse<InvestigationResponse>> analyze(@PathVariable UUID ticketId) {
+        InvestigationResponse response = orchestrator.analyzeByTicket(ticketId);
+        HttpStatus status = response.processingStatus().equals(com.ai.assistant.entity.ProcessingStatus.COMPLETED)
+                ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
+        return ResponseEntity.status(status).body(ApiResponse.ok("Investigation requested", response));
+    }
 }

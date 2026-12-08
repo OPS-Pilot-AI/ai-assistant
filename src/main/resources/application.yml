@@ -1,0 +1,44 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: opspilot-ai-assistant
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ai_db
+    username: ${DB_USERNAME:opspilot}
+    password: ${DB_PASSWORD:opspilot}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${OLLAMA_CHAT_MODEL:llama3.2:latest}
+          temperature: ${LLM_TEMPERATURE:0.2}
+
+ai:
+  llm:
+    enabled: ${AI_LLM_ENABLED:false}
+  knowledge:
+    base-url: ${KNOWLEDGE_BASE_URL:http://localhost:8082}
+    top-k: ${KNOWLEDGE_TOP_K:5}
+    connect-timeout-ms: ${KNOWLEDGE_CONNECT_TIMEOUT_MS:3000}
+    response-timeout-ms: ${KNOWLEDGE_RESPONSE_TIMEOUT_MS:10000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
